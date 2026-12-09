@@ -123,13 +123,60 @@ function show(t){tab=t;document.querySelectorAll('.pn').forEach(p=>p.hidden=p.id
 function mk(id,cfg){if(CH[id])CH[id].destroy();const c=$(id);if(!c)return;cfg.options=Object.assign({responsive:true,maintainAspectRatio:false},cfg.options||{});CH[id]=new Chart(c,cfg)}
 Chart.defaults.animation={duration:RM?0:1000,easing:'easeOutQuart'};Chart.defaults.color='#b6c0dc';Chart.defaults.borderColor='rgba(148,163,184,.14)';
 const ax=t=>({title:{display:!!t,text:t}});
-function refresh(){
- document.querySelectorAll('.bar button').forEach(b=>{const m=b.dataset.m;b.disabled=m!='cu'&&!avail(m);b.classList.toggle('on',m==cur)});
- $('mdesc').textContent=MD[cur];$('src').textContent=(fromUser?'Datos propios':'Datos Ames Housing')+' · '+f(DS.n)+' filas';
- R=fitModel(DS,SP,flt);CMP={};['m1','m2','m3'].forEach(k=>{CMP[k]=avail(k)?fitModel(DS,PR[k],flt):null});
- if(R.err){$('err').innerHTML=`<div class="al">${R.err}</div>`}else $('err').innerHTML='';
- rDatos();if(!R.err){rKpi();rModelos();rDiag();rExpl();rPred()}
- show(tab)}
+
+function refresh() {
+  document.querySelectorAll('.bar button').forEach(b => {
+    const m = b.dataset.m;
+    b.disabled = m !== 'cu' && !avail(m);
+    b.classList.toggle('on', m === cur);
+  });
+
+  $('mdesc').textContent = MD[cur];
+  $('src').textContent =
+    (fromUser ? 'Datos propios' : 'Datos Ames Housing') +
+    ' · ' + f(DS.n) + ' filas';
+
+  R = fitModel(DS, SP, flt);
+  CMP = {};
+
+  ['m1', 'm2', 'm3'].forEach(k => {
+    CMP[k] = avail(k) ? fitModel(DS, PR[k], flt) : null;
+  });
+
+  if (R.err) {
+    $('err').innerHTML =
+      `<div class="al">${R.err}</div>`;
+
+    Object.values(CH).forEach(c => {
+      try { c.destroy(); } catch (e) {}
+    });
+    CH = {};
+
+    $('kp').innerHTML = '';
+
+    ['modelos', 'diag', 'expl', 'pred'].forEach(t => {
+      $('p-' + t).innerHTML =
+        `<div class="card"><p class="al">${R.err}</p></div>`;
+    });
+  } else {
+    $('err').innerHTML = '';
+    rKpi();
+    rModelos();
+    rDiag();
+    rExpl();
+    rPred();
+  }
+
+  rDatos();
+  show(tab);
+
+  requestAnimationFrame(() => {
+    Object.values(CH).forEach(c => {
+      try { c.resize(); } catch (e) {}
+    });
+  });
+}
+
 function cu(el,to,d,pre){if(RM){el.textContent=(pre||'')+f(to,d);return}const t0=performance.now();(function s(n){const p=Math.min(1,(n-t0)/950),e=1-Math.pow(1-p,3);el.textContent=(pre||'')+f(to*e,d);if(p<1)requestAnimationFrame(s)})(t0)}
 function rKpi(){const y=R.yo,i=R.corr.map(Math.abs).indexOf(Math.max(...R.corr.map(Math.abs))),d=y[0]>1000?0:2;$('kp').innerHTML=[['Observaciones (n)',R.n,0],['Media de Y',mean(y),d],['Mediana de Y',med(y),d],['Desv. estándar',sd(y),d],['Corr. principal',R.corr[i],3,lab(SP.xs[i].c)],['R² del modelo',R.r2,4]].map((k,q)=>`<div class="k" style="animation-delay:${q*.07}s"><small>${k[0]}</small><b class="m" data-v="${k[1]}" data-d="${k[2]}">${f(k[1],k[2])}</b>${k[3]?'<small style="text-transform:none;display:block">'+k[3]+'</small>':''}</div>`).join('');document.querySelectorAll('#kp b').forEach(b=>cu(b,+b.dataset.v,+b.dataset.d))}
 function stats(){return DS.names.map(c=>{const v=DS.c[c].filter(Number.isFinite);return`<tr><td>${lab(c)}</td><td>${f(v.length)}</td><td>${f(mean(v),2)}</td><td>${f(med(v),2)}</td><td>${f(sd(v),2)}</td><td>${f(Math.min(...v),2)}</td><td>${f(Math.max(...v),2)}</td></tr>`}).join('')}
